@@ -1,195 +1,38 @@
-Sub PTVariantSummary_Qty()
-
-    Dim ws As Worksheet
-    Dim wsOut As Worksheet
-    Dim Dict As Object
-    Dim ArrPart As Variant
-    Dim ArrQty As Variant
-    Dim OutArr() As Variant
-
-    Dim LastRow As Long
-    Dim i As Long, r As Long
-    Dim txt As String
-    Dim PartVariant As String
-    Dim Qty As Double
-    Dim Key As Variant
-
-    Application.ScreenUpdating = False
-    Application.EnableEvents = False
-    Application.Calculation = xlCalculationManual
-    Application.DisplayAlerts = False
-
-    Set ws = Sheets("Master ebom's_")
-    Set Dict = CreateObject("Scripting.Dictionary")
-
-    LastRow = ws.Cells(ws.Rows.Count, "F").End(xlUp).Row
-
-    ArrPart = ws.Range("F2:F" & LastRow).Value2
-    ArrQty = ws.Range("G2:G" & LastRow).Value2
-
-    For i = 1 To UBound(ArrPart, 1)
-
-        txt = UCase$(Trim$(CStr(ArrPart(i, 1))))
-
-        If IsNumeric(ArrQty(i, 1)) Then
-            Qty = CDbl(ArrQty(i, 1))
-        Else
-            Qty = 0
-        End If
-
-        If InStr(txt, "PT") > 0 Then
-
-            PartVariant = ""
-
-            'SPECIAL VARIANTS - KEEP SEPARATE
-            If InStr(txt, "PT324MCC1875CAP1") > 0 Then
-
-                PartVariant = "PT324MCC1875CAP1"
-
-            ElseIf InStr(txt, "PT324MCC1875") > 0 Then
-
-                PartVariant = "PT324MCC1875"
-
-            ElseIf InStr(txt, "PT325MCC225A") > 0 Then
-
-                PartVariant = "PT325MCC225A"
-
-            'PT32ST SPECIAL
-            ElseIf InStr(txt, "PT32STX.1-0") > 0 Or _
-                   InStr(txt, "PT32STC.1-0") > 0 Then
-
-                PartVariant = "PT32ST.1-0"
-
-            ElseIf InStr(txt, "PT32STX.4-0") > 0 Or _
-                   InStr(txt, "PT32STC.4-0") > 0 Then
-
-                PartVariant = "PT32ST.4-0"
-
-            'PT54ST SPECIAL
-            ElseIf InStr(txt, "PT54STX.1-0") > 0 Or _
-                   InStr(txt, "PT54STC.1-0") > 0 Then
-
-                PartVariant = "PT54ST.1-0"
-
-            ElseIf InStr(txt, "PT54STX.4-0") > 0 Or _
-                   InStr(txt, "PT54STC.4-0") > 0 Then
-
-                PartVariant = "PT54ST.4-0"
-
-            'PT108 FAMILY
-            ElseIf InStr(txt, "PT10815R") > 0 Then
-                PartVariant = "PT10815R"
-
-            ElseIf InStr(txt, "PT1081R") > 0 Then
-                PartVariant = "PT1081R"
-
-            ElseIf InStr(txt, "PT1082R") > 0 Then
-                PartVariant = "PT1082R"
-
-            ElseIf InStr(txt, "PT1083R") > 0 Then
-                PartVariant = "PT1083R"
-
-            ElseIf InStr(txt, "PT1086R") > 0 Then
-                PartVariant = "PT1086R"
-
-            ElseIf InStr(txt, "PT108ST") > 0 Then
-                PartVariant = "PT108ST"
-
-            'PT32 FAMILY
-            ElseIf InStr(txt, "PT3210M") > 0 Then
-                PartVariant = "PT3210M"
-
-            ElseIf InStr(txt, "PT321M") > 0 Then
-                PartVariant = "PT321M"
-
-            ElseIf InStr(txt, "PT3220M") > 0 Then
-                PartVariant = "PT3220M"
-
-            ElseIf InStr(txt, "PT322M") > 0 Then
-                PartVariant = "PT322M"
-
-            ElseIf InStr(txt, "PT323M") > 0 Then
-                PartVariant = "PT323M"
-
-            ElseIf InStr(txt, "PT324M") > 0 Then
-                PartVariant = "PT324M"
-
-            ElseIf InStr(txt, "PT325M") > 0 Then
-                PartVariant = "PT325M"
-
-            ElseIf InStr(txt, "PT327M") > 0 Then
-                PartVariant = "PT327M"
-
-            ElseIf InStr(txt, "PT32ST") > 0 Then
-                PartVariant = "PT32ST"
-
-            'PT54 FAMILY
-            ElseIf InStr(txt, "PT5415M") > 0 Then
-                PartVariant = "PT5415M"
-
-            ElseIf InStr(txt, "PT543M") > 0 Then
-                PartVariant = "PT543M"
-
-            ElseIf InStr(txt, "PT544M") > 0 Then
-                PartVariant = "PT544M"
-
-            ElseIf InStr(txt, "PT545M") > 0 Then
-                PartVariant = "PT545M"
-
-            ElseIf InStr(txt, "PT546M") > 0 Then
-                PartVariant = "PT546M"
-
-            ElseIf InStr(txt, "PT548M") > 0 Then
-                PartVariant = "PT548M"
-
-            ElseIf InStr(txt, "PT54ST") > 0 Then
-                PartVariant = "PT54ST"
-
-            End If
-
-            If PartVariant <> "" Then
-
-                If Dict.Exists(PartVariant) Then
-                    Dict(PartVariant) = Dict(PartVariant) + Qty
-                Else
-                    Dict.Add PartVariant, Qty
-                End If
-
-            End If
-
-        End If
-
-    Next i
-
-    On Error Resume Next
-    Sheets("Part Summary").Delete
-    On Error GoTo 0
-
-    Set wsOut = Worksheets.Add
-    wsOut.Name = "Part Summary"
-
-    wsOut.Range("A1").Value = "Variant"
-    wsOut.Range("B1").Value = "Total Qty"
-
-    ReDim OutArr(1 To Dict.Count, 1 To 2)
-
-    r = 1
-
-    For Each Key In Dict.Keys
-        OutArr(r, 1) = Key
-        OutArr(r, 2) = Dict(Key)
-        r = r + 1
-    Next Key
-
-    wsOut.Range("A2").Resize(Dict.Count, 2).Value = OutArr
-
-    wsOut.Columns("A:B").AutoFit
-
-    Application.ScreenUpdating = True
-    Application.EnableEvents = True
-    Application.Calculation = xlCalculationAutomatic
-    Application.DisplayAlerts = True
-
-    MsgBox "Part Summary Created Successfully"
-
-End Sub
+name: Build Meghna Native APK
+
+on:
+  push:
+    branches: [ "main" ]
+  workflow_dispatch:
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Make gradlew executable
+        if: hashFiles('gradlew') != ''
+        run: chmod +x gradlew
+
+      - name: Assemble Debug APK
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: ./gradlew assembleDebug --stacktrace
+
+      - name: Upload APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: meghna-ai-native-debug-apk
+          path: app/build/outputs/apk/debug/app-debug.apk
